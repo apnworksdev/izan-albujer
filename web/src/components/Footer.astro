@@ -1,0 +1,19 @@
+---
+import type {PortableTextBlock} from '@portabletext/types';
+import RichText from './RichText.astro';
+
+interface Props {
+  credits?: PortableTextBlock[] | null;
+}
+
+const {credits} = Astro.props;
+---
+
+<div class="credits-container">
+  <RichText value={credits} />
+  <script is:inline>
+    document.querySelectorAll('[data-current-year]').forEach((el) => {
+      el.textContent = String(new Date().getFullYear());
+    });
+  </script>
+</div>

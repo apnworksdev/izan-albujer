@@ -1,0 +1,124 @@
+---
+import '../styles/global.css';
+import {sanityClient} from 'sanity:client';
+import Header from '../components/Header.astro';
+import {cssColor} from '../lib/color';
+import {SETTINGS_QUERY} from '../lib/queries';
+import type {SiteSettings} from '../lib/types';
+
+interface Props {
+  surface?: 'accent';
+}
+
+const {surface} = Astro.props;
+const settings = await sanityClient.fetch<SiteSettings | null>(SETTINGS_QUERY);
+const title = settings?.title || 'Izan Albujer';
+const accent = cssColor(settings?.accentColor?.hex);
+const textOnAccent = cssColor(settings?.textColor?.hex);
+const accentSurface = surface === 'accent' && Boolean(accent && textOnAccent);
+const colorStyle = [
+  accent ? `--accent:${accent}` : '',
+  textOnAccent ? `--text-on-accent:${textOnAccent}` : '',
+]
+  .filter(Boolean)
+  .join(';');
+---
+
+<html lang="en" style={colorStyle || undefined}>
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" href="/favicon.ico" />
+    <meta name="viewport" content="width=device-width" />
+    <meta name="generator" content={Astro.generator} />
+    <link
+      rel="preload"
+      href="/fonts/ABCAreal-Regular.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/fonts/Material-Bold.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <title>{title}</title>
+    {settings?.description && <meta name="description" content={settings.description} />}
+  </head>
+  <body class={accentSurface ? 'surface-accent' : undefined}>
+    <Header title={title} clock={settings?.clock} socialLinks={settings?.socialLinks}>
+      <slot name="label" slot="label" />
+    </Header>
+    <main>
+      <slot />
+    </main>
+    <script>
+      const LEAVE_MS = 280;
+      let leaving = false;
+
+      const prefersReducedMotion = () =>
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      const go = (href: string) => {
+        if (leaving) return;
+        if (prefersReducedMotion()) {
+          window.location.assign(href);
+          return;
+        }
+        const main = document.querySelector('main');
+        if (!main) {
+          window.location.assign(href);
+          return;
+        }
+        leaving = true;
+        main.classList.add('is-leaving');
+        window.setTimeout(() => window.location.assign(href), LEAVE_MS);
+      };
+
+      document.addEventListener('click', (event) => {
+        if (
+          event.defaultPrevented ||
+          event.button !== 0 ||
+          event.metaKey ||
+          event.ctrlKey ||
+          event.shiftKey ||
+          event.altKey
+        ) {
+          return;
+        }
+        const target = event.target;
+        if (!(target instanceof Element)) return;
+        const link = target.closest('a');
+        if (!link || link.target === '_blank' || link.hasAttribute('download')) return;
+        const href = link.getAttribute('href');
+        if (!href || href.startsWith('#') || href.startsWith('mailto:') || href.startsWith('tel:')) return;
+        let url: URL;
+        try {
+          url = new URL(href, window.location.href);
+        } catch {
+          return;
+        }
+        if (url.origin !== window.location.origin) return;
+        if (url.pathname === window.location.pathname && url.search === window.location.search) return;
+        event.preventDefault();
+        go(url.href);
+      });
+
+      const menu = document.querySelector<HTMLSelectElement>('header nav select');
+      menu?.addEventListener('change', () => {
+        if (!menu.value) return;
+        const next = new URL(menu.value, window.location.href);
+        if (next.pathname === window.location.pathname) return;
+        go(next.href);
+      });
+
+      window.addEventListener('pageshow', () => {
+        leaving = false;
+        document.querySelector('main')?.classList.remove('is-leaving');
+      });
+    </script>
+  </body>
+</html>

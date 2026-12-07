@@ -1,0 +1,47 @@
+---
+import '../styles/diary.css';
+import {sanityClient} from 'sanity:client';
+import Base from '../layouts/Base.astro';
+import DiaryCalendar from '../components/DiaryCalendar.astro';
+import LabelText from '../components/LabelText.astro';
+import Media from '../components/Media.astro';
+import RichText from '../components/RichText.astro';
+import {labelText} from '../lib/label';
+import {DIARY_QUERY} from '../lib/queries';
+import type {Diary} from '../lib/types';
+
+const diary = await sanityClient.fetch<Diary | null>(DIARY_QUERY);
+const entries = diary?.entries ?? [];
+const dates = entries.flatMap((entry) => {
+  const date = entry.date?.slice(0, 10);
+  return date ? [date] : [];
+});
+const pageLabel = labelText(diary?.label);
+---
+
+<Base>
+  {
+    pageLabel && (
+      <p slot="label" class="page-label">
+        <LabelText value={diary?.label} />
+      </p>
+    )
+  }
+  <div class="diary-container">
+    {
+      entries.length > 0 ? (
+        <>
+          <DiaryCalendar dates={dates} />
+          {entries.map((entry) => (
+            <article id={`diary-${entry._key}`} data-date={entry.date?.slice(0, 10)}>
+              <RichText value={entry.caption} material />
+              <Media media={entry.media} />
+            </article>
+          ))}
+        </>
+      ) : (
+        <p>No diary entries yet.</p>
+      )
+    }
+  </div>
+</Base>

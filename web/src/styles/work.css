@@ -1,0 +1,161 @@
+.work-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.work {
+  box-sizing: border-box;
+  height: 100dvh;
+  padding: 65px 0 0;
+}
+
+.work-stage {
+  height: 100%;
+  min-height: 0;
+}
+
+.work-track {
+  position: relative;
+  display: flex;
+  gap: 0;
+  height: 100%;
+  overflow-x: auto;
+  overflow-y: clip;
+  overflow-anchor: none;
+  overscroll-behavior-x: contain;
+  scroll-behavior: auto;
+  scrollbar-width: none;
+  touch-action: pan-x;
+}
+
+.work-slide {
+  display: block;
+  flex: none;
+  height: 100%;
+  min-width: 0;
+  overflow: hidden;
+  aspect-ratio: var(--slide-ratio);
+}
+
+.work-slide :is(img, video) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.work-bar {
+  position: fixed;
+  z-index: 2;
+  bottom: 8px;
+  left: 8px;
+  display: flex;
+  align-items: stretch;
+  max-width: calc(100vw - 16px);
+  overflow: hidden;
+  border-radius: 4px;
+  background: #fff;
+  height: 96px;
+}
+
+.work-thumbs {
+  display: flex;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: clip;
+  scrollbar-width: none;
+}
+
+.work-arrow {
+  flex: none;
+  display: grid;
+  width: 10px;
+  place-items: center;
+  background-color: var(--accent, #6145ff);
+  color: #fff;
+  transition: opacity 0.35s ease;
+}
+
+.work-arrow:active {
+  background-color: var(--accent, #4d32d4);
+  opacity: 0.9;
+}
+
+.work-thumbs button {
+  position: relative;
+  flex: none;
+  height: 100%;
+  width: auto;
+  aspect-ratio: var(--thumb-ratio, 1);
+  overflow: hidden;
+}
+
+.work-thumbs button.is-active::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.work-visible {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--accent, #6145ff) 40%, transparent) var(--visible-start, 0%),
+    transparent var(--visible-start, 0%),
+    transparent var(--visible-end, 0%),
+    color-mix(in srgb, var(--accent, #6145ff) 40%, transparent) var(--visible-end, 0%)
+  );
+}
+
+.work-bar :is(img, video) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+@media (max-width: 700px) {
+  .work {
+    padding-top: 94px;
+    padding-bottom: 157px;
+  }
+
+  .work-track {
+    scroll-snap-type: x mandatory;
+  }
+
+  .work-slide {
+    width: 100%;
+    height: 100%;
+    min-width: 100%;
+    flex-basis: 100%;
+    aspect-ratio: auto;
+    scroll-snap-align: start;
+    padding: 0 8px;
+  }
+
+  .work-slide img,
+  .work-slide video {
+    object-fit: contain;
+    object-position: top left;
+  }
+
+  .work-bar {
+    bottom: 53px;
+  }
+}
+

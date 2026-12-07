@@ -1,0 +1,99 @@
+---
+import '../styles/archive.css';
+import {sanityClient} from 'sanity:client';
+import Base from '../layouts/Base.astro';
+import LabelText from '../components/LabelText.astro';
+import Media from '../components/Media.astro';
+import {labelText} from '../lib/label';
+import {ARCHIVE_QUERY} from '../lib/queries';
+import {columnSpans, rowAlignment} from '../lib/span';
+import type {Archive} from '../lib/types';
+
+const archive = await sanityClient.fetch<Archive | null>(ARCHIVE_QUERY);
+const items = archive?.items ?? [];
+const pageLabel = labelText(archive?.label);
+
+type CaptionGroup = {
+  id: string;
+  numbers: string[];
+  caption: string;
+};
+
+const captionGroups: CaptionGroup[] = [];
+const groupsByCaption = new Map<string, CaptionGroup>();
+let imageNumber = 0;
+
+for (const item of items) {
+  if (item._type !== 'archiveMedia') continue;
+  imageNumber += 1;
+  const caption = item.caption?.trim();
+  if (!caption) continue;
+  const number = String(imageNumber).padStart(2, '0');
+  const group = groupsByCaption.get(caption);
+  if (group) {
+    group.numbers.push(number);
+    continue;
+  }
+  const next = {id: item._key, numbers: [number], caption};
+  groupsByCaption.set(caption, next);
+  captionGroups.push(next);
+}
+---
+
+<Base>
+  {
+    pageLabel && captionGroups.length > 0 && (
+      <details slot="label" class="page-label">
+        <summary>
+          <LabelText value={archive?.label} />
+          <span class="page-label-chevron">
+            <svg class="page-label-plus" width="8" height="8" viewBox="0 0 8 8" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M3.57143 8V4.42857H0V3.57143H3.57143V0H4.42857V3.57143H8V4.42857H4.42857V8H3.57143Z" fill="white"/>
+            </svg>
+            <svg class="page-label-minus" width="8" height="1" viewBox="0 0 8 1" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M0 0.857143H3.57143H4.42857H8V0H4.42857H3.57143H0V0.857143Z" fill="white"/>
+            </svg>
+          </span>
+        </summary>
+        <ol>
+          {captionGroups.map((group) => (
+            <li>
+              {group.numbers.join('/')}. {group.caption}
+            </li>
+          ))}
+        </ol>
+      </details>
+    )
+  }
+  <div class="archive-grid">
+    {
+      items.length > 0 ? (
+        items.map((item) => {
+          const spans = columnSpans(item.spanDesktop, item.spanMobile);
+          const alignment = rowAlignment(item.alignmentDesktop, item.alignmentMobile);
+          if (item._type === 'archiveSpacer') {
+            return (
+              <div
+                data-spacer
+                data-span-desktop={spans.desktop}
+                data-span-mobile={spans.mobile}
+              />
+            );
+          }
+          return (
+            <figure
+              data-span-desktop={spans.desktop}
+              data-span-mobile={spans.mobile}
+              data-align-desktop={alignment.desktop}
+              data-align-mobile={alignment.mobile}
+            >
+              <Media media={item.media} />
+            </figure>
+          );
+        })
+      ) : (
+        <p>No archive items yet.</p>
+      )
+    }
+  </div>
+</Base>

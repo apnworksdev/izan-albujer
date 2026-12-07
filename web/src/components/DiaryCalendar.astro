@@ -1,0 +1,418 @@
+---
+import {MONTHS, isoDate, monthGrid, monthSpan, yearsFrom} from '../lib/calendar';
+
+interface Props {
+  dates: string[];
+}
+
+const {dates} = Astro.props;
+const dateSet = new Set(dates);
+const first = dates[0];
+const initialYear = first ? Number(first.slice(0, 4)) : new Date().getFullYear();
+const initialMonth = first ? Number(first.slice(5, 7)) - 1 : new Date().getMonth();
+const initialDay = first ? Number(first.slice(8, 10)) : 1;
+const years = yearsFrom(dates);
+const months = monthSpan(dates);
+const monthKey = `${initialYear}-${String(initialMonth + 1).padStart(2, '0')}-`;
+const initialDays = [...dateSet]
+  .filter((date) => date.startsWith(monthKey))
+  .map((date) => Number(date.slice(8, 10)))
+  .filter((day, index, list) => list.indexOf(day) === index)
+  .sort((a, b) => a - b);
+---
+
+<nav class="diary-calendar is-open" aria-label="Diary dates" data-active={first}>
+  <div class="diary-calendar-bar">
+    <label class="diary-select">
+      <select data-month aria-label="Month">
+        {
+          MONTHS.map((month, index) => (
+            <option value={index} selected={index === initialMonth}>
+              {month}
+            </option>
+          ))
+        }
+      </select>
+      <span class="diary-chevron" aria-hidden="true">
+        <svg width="7" height="12" viewBox="0 0 7 12" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M7 8.25L3.5 12L0 8.25L0.74375 7.45312L3.5 10.4062L6.25625 7.45312L7 8.25ZM7 3.75L6.25625 4.54687L3.5 1.59375L0.74375 4.54687L0 3.75L3.5 -1.5299e-07L7 3.75Z" fill="white"/>
+        </svg>  
+      </span>
+    </label>
+    <label class="diary-select">
+      <select data-year aria-label="Year">
+        {
+          years.map((year) => (
+            <option value={year} selected={year === initialYear}>
+              {year}
+            </option>
+          ))
+        }
+      </select>
+      <span class="diary-chevron" aria-hidden="true">
+        <svg width="7" height="12" viewBox="0 0 7 12" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M7 8.25L3.5 12L0 8.25L0.74375 7.45312L3.5 10.4062L6.25625 7.45312L7 8.25ZM7 3.75L6.25625 4.54687L3.5 1.59375L0.74375 4.54687L0 3.75L3.5 -1.5299e-07L7 3.75Z" fill="white"/>
+        </svg>  
+      </span>
+    </label>
+    <div class="diary-day-slot">
+      <div class="diary-day-clip">
+        <label class="diary-select diary-day-select">
+          <select data-day aria-label="Day">
+            {
+              initialDays.map((day) => (
+                <option value={day} selected={day === initialDay}>
+                  {day}
+                </option>
+              ))
+            }
+          </select>
+          <span class="diary-chevron" aria-hidden="true">
+            <svg width="7" height="12" viewBox="0 0 7 12" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M7 8.25L3.5 12L0 8.25L0.74375 7.45312L3.5 10.4062L6.25625 7.45312L7 8.25ZM7 3.75L6.25625 4.54687L3.5 1.59375L0.74375 4.54687L0 3.75L3.5 -1.5299e-07L7 3.75Z" fill="white"/>
+            </svg>  
+          </span>
+        </label>
+      </div>
+    </div>
+    <button class="diary-clear" type="button" data-clear>Clear</button>
+  </div>
+  <div class="diary-months-frame">
+    <div class="diary-marker" aria-hidden="true"></div>
+    <div class="diary-months" tabindex="0" aria-label="Months">
+    {
+      months.map(({year, month}) => {
+        const {offset, count} = monthGrid(year, month);
+        const cells = [
+          ...Array.from({length: offset}, () => null),
+          ...Array.from({length: count}, (_, day) => day + 1),
+        ];
+        return (
+          <div class="diary-month" data-year={year} data-month={month}>
+            <div class="diary-grid">
+              {cells.map((day) => {
+                if (!day) return <span class="diary-day is-pad" />;
+                const iso = isoDate(year, month, day);
+                const hasEntry = dateSet.has(iso);
+                return (
+                  <button
+                    class:list={[
+                      'diary-day',
+                      hasEntry ? 'has-entry' : 'is-empty',
+                      iso === first && 'is-active',
+                    ]}
+                    type="button"
+                    data-date={iso}
+                    disabled={!hasEntry}
+                    aria-label={`${MONTHS[month]} ${day}, ${year}`}
+                    aria-current={iso === first ? 'date' : undefined}
+                  >
+                    {day}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })
+    }
+    </div>
+  </div>
+</nav>
+
+<script>
+  const calendar = document.querySelector<HTMLElement>('.diary-calendar');
+  const frame = calendar?.querySelector<HTMLElement>('.diary-months-frame');
+  const marker = calendar?.querySelector<HTMLElement>('.diary-marker');
+  const months = calendar?.querySelector<HTMLElement>('.diary-months');
+  const monthSelect = calendar?.querySelector<HTMLSelectElement>('[data-month]');
+  const yearSelect = calendar?.querySelector<HTMLSelectElement>('[data-year]');
+  const daySelect = calendar?.querySelector<HTMLSelectElement>('[data-day]');
+  const clearButton = calendar?.querySelector<HTMLButtonElement>('[data-clear]');
+  const articles = [...document.querySelectorAll<HTMLElement>('.diary-container article[data-date]')];
+
+  if (calendar && frame && marker && months && monthSelect && yearSelect && daySelect && articles.length > 0) {
+    let active = calendar.dataset.active ?? articles[0]?.dataset.date ?? '';
+    let locked = false;
+    let lockTimer = 0;
+    let followLabel = true;
+    let labelTimer = 0;
+    let collapsed = window.scrollY > 8;
+    let lastScroll = window.scrollY;
+    let collapseLead = 0;
+    const collapseDelay = 128;
+    const expandDelay = 32;
+
+    const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const panels = () => [...months.querySelectorAll<HTMLElement>('.diary-month')];
+
+    const visiblePanel = () => {
+      const center = months.scrollTop + months.clientHeight / 2;
+      return (
+        panels().find((panel) => {
+          return panel.offsetTop <= center && panel.offsetTop + panel.offsetHeight > center;
+        }) ?? panels()[0]
+      );
+    };
+
+    const fillDays = () => {
+      const prefix = `${yearSelect.value}-${String(Number(monthSelect.value) + 1).padStart(2, '0')}-`;
+      const days = articles
+        .map((article) => article.dataset.date ?? '')
+        .filter((date) => date.startsWith(prefix))
+        .map((date) => Number(date.slice(8, 10)))
+        .filter((day, index, list) => list.indexOf(day) === index)
+        .sort((a, b) => a - b);
+      const selected = active.startsWith(prefix) ? String(Number(active.slice(8, 10))) : '';
+      daySelect.replaceChildren(
+        ...days.map((day) => {
+          const option = document.createElement('option');
+          option.value = String(day);
+          option.textContent = String(day);
+          return option;
+        }),
+      );
+      daySelect.disabled = days.length === 0;
+      if (selected && days.includes(Number(selected))) daySelect.value = selected;
+    };
+
+    const labelFromPanel = (panel?: HTMLElement) => {
+      if (!panel) return;
+      const year = panel.dataset.year ?? '';
+      const month = panel.dataset.month ?? '';
+      if (yearSelect.value !== year) yearSelect.value = year;
+      if (monthSelect.value !== month) monthSelect.value = month;
+      fillDays();
+    };
+
+    const panelFor = (year: number, month: number) =>
+      months.querySelector<HTMLElement>(`.diary-month[data-year="${year}"][data-month="${month}"]`);
+
+    const showMonth = (year: number, month: number) => {
+      const panel = panelFor(year, month);
+      if (!panel) return;
+      const top = panel.offsetTop;
+      if (Math.abs(months.scrollTop - top) < 2) {
+        followLabel = true;
+        labelFromPanel(panel);
+        return;
+      }
+      followLabel = false;
+      months.scrollTo({top, behavior: reducedMotion() ? 'auto' : 'smooth'});
+      window.clearTimeout(labelTimer);
+      labelTimer = window.setTimeout(() => {
+        followLabel = true;
+        labelFromPanel(visiblePanel());
+      }, reducedMotion() ? 40 : 700);
+    };
+
+    const dayButton = (iso: string) => months.querySelector<HTMLElement>(`[data-date="${iso}"]`);
+
+    const restingPoint = (button: HTMLElement) => {
+      const panel = button.closest<HTMLElement>('.diary-month');
+      if (!panel) return {x: 0, y: 0};
+      const day = button.getBoundingClientRect();
+      const panelBox = panel.getBoundingClientRect();
+      return {x: day.left - panelBox.left, y: day.top - panelBox.top};
+    };
+
+    const moveMarker = (button: HTMLElement, animate: boolean) => {
+      const {x, y} = restingPoint(button);
+      marker.classList.toggle('is-instant', !animate || reducedMotion());
+      marker.style.transform = `translate(${x}px, ${y}px)`;
+      marker.classList.add('is-placed');
+    };
+
+    const stickMarker = () => {
+      const button = dayButton(active);
+      if (!button) return;
+      const day = button.getBoundingClientRect();
+      const frameBox = frame.getBoundingClientRect();
+      marker.classList.add('is-instant');
+      marker.style.transform = `translate(${day.left - frameBox.left}px, ${day.top - frameBox.top}px)`;
+    };
+
+    const setActive = (iso: string) => {
+      active = iso;
+      months.querySelectorAll<HTMLElement>('.is-active').forEach((day) => {
+        day.classList.remove('is-active');
+        day.removeAttribute('aria-current');
+      });
+      const button = dayButton(iso);
+      button?.classList.add('is-active');
+      button?.setAttribute('aria-current', 'date');
+      if (button) moveMarker(button, true);
+      if (yearSelect.value !== iso.slice(0, 4)) yearSelect.value = iso.slice(0, 4);
+      const monthValue = String(Number(iso.slice(5, 7)) - 1);
+      if (monthSelect.value !== monthValue) monthSelect.value = monthValue;
+      fillDays();
+      showMonth(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1);
+    };
+
+    const syncOffset = () => {
+      const bottom = Math.ceil(calendar.getBoundingClientRect().bottom + 16);
+      document.documentElement.style.setProperty('--diary-scroll-offset', `${bottom}px`);
+    };
+
+    const applyCollapsed = () => {
+      calendar.classList.toggle('is-collapsed', collapsed);
+      calendar.classList.toggle('is-open', !collapsed);
+    };
+
+    const syncCollapsed = () => {
+      const y = window.scrollY;
+      const delta = y - lastScroll;
+      lastScroll = y;
+      let next = collapsed;
+
+      if (y <= 8) {
+        next = false;
+        collapseLead = 0;
+      } else if (delta !== 0) {
+        const starting = (!collapsed && delta > 0) || (collapsed && delta < 0);
+        if (starting) {
+          if (collapseLead !== 0 && Math.sign(collapseLead) !== Math.sign(delta)) collapseLead = 0;
+          collapseLead += delta;
+          const delay = delta > 0 ? collapseDelay : expandDelay;
+          if (Math.abs(collapseLead) >= delay) {
+            next = !collapsed;
+            collapseLead = 0;
+          }
+        } else {
+          collapseLead = 0;
+        }
+      }
+
+      if (next === collapsed) return;
+      collapsed = next;
+      applyCollapsed();
+      requestAnimationFrame(syncOffset);
+    };
+
+    const articleAtLine = () => {
+      const line = calendar.getBoundingClientRect().bottom + 48;
+      let current = articles[0];
+      for (const article of articles) {
+        if (article.getBoundingClientRect().top <= line) current = article;
+      }
+      return current;
+    };
+
+    const syncFromScroll = () => {
+      if (locked) return;
+      const date = articleAtLine()?.dataset.date;
+      if (!date || date === active) return;
+      setActive(date);
+    };
+
+    const scrollPage = (run: () => void) => {
+      locked = true;
+      run();
+      window.clearTimeout(lockTimer);
+      lockTimer = window.setTimeout(() => {
+        locked = false;
+      }, reducedMotion() ? 40 : 1600);
+    };
+
+    months.addEventListener('click', (event) => {
+      const button = (event.target as Element).closest<HTMLButtonElement>('button[data-date]');
+      const iso = button?.dataset.date;
+      if (!button || button.disabled || !iso) return;
+      const target = articles.find((article) => article.dataset.date === iso);
+      if (!target) return;
+      setActive(iso);
+      scrollPage(() =>
+        target.scrollIntoView({behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start'}),
+      );
+    });
+
+    months.addEventListener('scroll', () => {
+      if (!followLabel) return;
+      labelFromPanel(visiblePanel());
+      stickMarker();
+    });
+
+    months.addEventListener('scrollend', () => {
+      followLabel = true;
+      window.clearTimeout(labelTimer);
+      labelFromPanel(visiblePanel());
+    });
+
+    months.addEventListener('wheel', (event) => event.stopPropagation(), {passive: true});
+    months.addEventListener('touchstart', (event) => event.stopPropagation(), {passive: true});
+
+    const jumpToSelection = () => {
+      showMonth(Number(yearSelect.value), Number(monthSelect.value));
+    };
+
+    monthSelect.addEventListener('change', () => {
+      fillDays();
+      jumpToSelection();
+    });
+    yearSelect.addEventListener('change', () => {
+      fillDays();
+      jumpToSelection();
+    });
+    daySelect.addEventListener('change', () => {
+      const iso = `${yearSelect.value}-${String(Number(monthSelect.value) + 1).padStart(2, '0')}-${String(Number(daySelect.value)).padStart(2, '0')}`;
+      const target = articles.find((article) => article.dataset.date === iso);
+      if (!target) return;
+      setActive(iso);
+      scrollPage(() =>
+        target.scrollIntoView({behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start'}),
+      );
+    });
+
+    clearButton?.addEventListener('click', () => {
+      const first = articles[0]?.dataset.date;
+      if (!first) return;
+      setActive(first);
+      scrollPage(() => window.scrollTo({top: 0, behavior: reducedMotion() ? 'auto' : 'smooth'}));
+    });
+
+    window.addEventListener(
+      'scroll',
+      () =>
+        requestAnimationFrame(() => {
+          syncCollapsed();
+          syncFromScroll();
+        }),
+      {passive: true},
+    );
+    window.addEventListener('scrollend', () => {
+      locked = false;
+      window.clearTimeout(lockTimer);
+      syncFromScroll();
+    });
+    window.addEventListener(
+      'wheel',
+      () => {
+        locked = false;
+      },
+      {passive: true},
+    );
+    window.addEventListener(
+      'touchstart',
+      () => {
+        locked = false;
+      },
+      {passive: true},
+    );
+
+    const initialButton = dayButton(active);
+    if (initialButton) moveMarker(initialButton, false);
+    requestAnimationFrame(() => marker.classList.remove('is-instant'));
+
+    frame.addEventListener('transitionend', (event) => {
+      if (event.propertyName === 'max-height') syncOffset();
+    });
+    applyCollapsed();
+    syncOffset();
+
+    window.addEventListener('resize', () => {
+      const button = dayButton(active);
+      if (button) moveMarker(button, false);
+      syncOffset();
+    });
+  }
+</script>

@@ -1,0 +1,40 @@
+---
+import {formatClock} from '../lib/clock';
+
+interface Props {
+  timezone: string;
+  city: string;
+  country: string;
+}
+
+const {timezone, city, country} = Astro.props;
+const text = formatClock(new Date(), timezone, city, country);
+---
+
+{
+  text && (
+    <time datetime={new Date().toISOString()} data-timezone={timezone} data-city={city} data-country={country}>
+      <p><span class="clock">{text.time}</span> {text.place}</p>
+    </time>
+  )
+}
+
+<script>
+  import {formatClock} from '../lib/clock';
+
+  const clock = document.querySelector<HTMLTimeElement>('time[data-timezone]');
+  const time = clock?.querySelector<HTMLElement>('.clock');
+
+  const tick = () => {
+    if (!clock || !time) return;
+    const {timezone, city, country} = clock.dataset;
+    if (!timezone || !city || !country) return;
+    const text = formatClock(new Date(), timezone, city, country);
+    if (!text) return;
+    time.textContent = text.time;
+    clock.dateTime = new Date().toISOString();
+  };
+
+  tick();
+  window.setInterval(tick, 1000);
+</script>

@@ -1,0 +1,39 @@
+---
+import '../styles/work.css';
+import {sanityClient} from 'sanity:client';
+import Base from '../layouts/Base.astro';
+import LabelText from '../components/LabelText.astro';
+import WorkCarousel from '../components/WorkCarousel.astro';
+import {labelText} from '../lib/label';
+import {LAST_WORK_QUERY} from '../lib/queries';
+import type {LastWork} from '../lib/types';
+
+const lastWork = await sanityClient.fetch<LastWork | null>(LAST_WORK_QUERY);
+const project = lastWork?.project;
+const media = project?.media ?? [];
+const pageLabel = labelText(lastWork?.label);
+const description = project?.description?.trim();
+---
+
+<Base>
+  {
+    pageLabel && description && (
+      <details slot="label" class="page-label">
+        <summary>
+          <LabelText value={lastWork?.label} />
+          <span class="page-label-chevron">
+            <svg class="page-label-plus" width="8" height="8" viewBox="0 0 8 8" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M3.57143 8V4.42857H0V3.57143H3.57143V0H4.42857V3.57143H8V4.42857H4.42857V8H3.57143Z" fill="white"/>
+            </svg>
+            <svg class="page-label-minus" width="8" height="1" viewBox="0 0 8 1" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M0 0.857143H3.57143H4.42857H8V0H4.42857H3.57143H0V0.857143Z" fill="white"/>
+            </svg>
+          </span>
+        </summary>
+        <p>{description}</p>
+      </details>
+    )
+  }
+  <h1 class="work-title">Last work</h1>
+  {project ? <WorkCarousel media={media} /> : <p>No project selected.</p>}
+</Base>

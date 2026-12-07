@@ -1,0 +1,251 @@
+.header {
+  position: fixed;
+  z-index: 4;
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  padding: 8px 8px 0;
+}
+
+.header ul {
+  display: flex;
+  gap: 4px;
+  margin-left: 4px;
+}
+
+.header-left {
+  display: flex;
+}
+
+.name-services {
+  min-width: calc((100vw - (8px * 4)) / 3);
+  margin-right: 8px;
+  display: flex;
+  flex-direction: column;
+}
+
+.services p {
+  display: flex;
+  gap: 4px;
+  align-items: baseline;
+}
+
+.name-time {
+  display: flex;
+  gap: 4px;
+  justify-content: end;
+  align-items: baseline;
+}
+
+time {
+  position: relative;
+}
+
+time::after {
+  content: "";
+  display: block;
+  width: calc(100% - 5px);
+  height: 1px;
+  background-color: currentColor;
+  position: absolute;
+  bottom: -0.5px;
+  right: 0;
+}
+
+.clock {
+  width: 70px;
+  display: inline-block;
+  text-align: right;
+}
+
+.header-right {
+  text-align: center;
+}
+
+.header-right a {
+  font-family: "Material";
+}
+
+.social-link {
+  height: 20px;
+  padding: 0 8px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  border-radius: 4px;
+  background-color: #fff;
+  border: 1px solid #0000001A;
+  box-sizing: border-box;
+  color: #000;
+  transition: background-color 0.35s ease;
+}
+
+.social-link:hover {
+  background-color: #0000000c;
+}
+
+.menu-select {
+  position: relative;
+  display: inline-flex;
+  align-items: stretch;
+  height: 20px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #fff;
+  color: #000;
+}
+
+.menu-select:hover select {
+  background-color: #0000000c;
+}
+
+.header select {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  margin: 0;
+  padding: 0 28px 0 8px;
+  border: 0;
+  background: transparent;
+  color: #000;
+  font: inherit;
+  appearance: none;
+  cursor: pointer;
+  border: 1px solid #0000001A;
+  border-radius: 4px;
+  transition: background-color 0.35s ease;
+}
+
+.menu-chevron {
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  width: 20px;
+  place-items: center;
+  background: var(--accent, #6145ff);
+  color: var(--text-on-accent, #fff);
+  pointer-events: none;
+}
+
+.page-label {
+  position: absolute;
+  left: 0;
+  bottom: -4px;
+  padding: 5px 8px 8px;
+  transform: translateY(100%);
+  min-width: calc((100vw - (8px * 4)) / 3);
+  background-color: transparent;
+  interpolate-size: allow-keywords;
+  transition: background-color 0.35s ease;
+}
+
+.page-label[open] {
+  background-color: #fff;
+}
+
+.page-label::details-content {
+  block-size: 0;
+  overflow-y: clip;
+  opacity: 0;
+  translate: 0 -4px;
+  interpolate-size: allow-keywords;
+  transition:
+    block-size 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.35s ease,
+    translate 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    content-visibility 0.4s allow-discrete;
+}
+
+.page-label[open]::details-content {
+  block-size: auto;
+  opacity: 1;
+  translate: 0 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-label,
+  .page-label::details-content {
+    transition: none;
+  }
+}
+
+.page-label ol,
+.page-label p {
+  padding-top: 16px;
+}
+
+.page-label summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.page-label summary::-webkit-details-marker {
+  display: none;
+}
+
+.page-label summary::marker {
+  content: none;
+}
+
+.page-label-chevron {
+  background-color: var(--accent, #6145ff);
+  border-radius: 2px;
+  width: 12px;
+  height: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.page-label-minus,
+.page-label[open] .page-label-plus {
+  display: none;
+}
+
+.page-label[open] .page-label-minus {
+  display: block;
+}
+
+@media (max-width: 900px) {
+  .header-right {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100vw;
+    padding: 8px;
+    background-color: #fff;
+  }
+
+  .header-left {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+
+  .name-services {
+    width: calc((100vw - (8px * 4)) / 2);
+  }
+}
+
+@media (max-width: 700px) {
+  .name-services {
+    width: 100%;
+    margin-bottom: 9px;
+    margin-right: 0;
+  }
+
+  .page-label {
+    top: 0;
+    bottom: auto;
+    transform: none;
+    z-index: -1;
+    padding-top: 73px;
+    min-width: 0;
+    width: 100vw;
+  }
+}

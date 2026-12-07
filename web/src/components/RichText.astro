@@ -1,0 +1,31 @@
+---
+import {PortableText} from 'astro-portabletext';
+import type {PortableTextBlock} from '@portabletext/types';
+import CurrentYear from './CurrentYear.astro';
+import Link from './Link.astro';
+import Material from './Material.astro';
+import {resolveCurrentYear} from '../lib/current-year';
+
+interface Props {
+  value?: PortableTextBlock[] | null;
+  material?: boolean;
+}
+
+const {value, material = false} = Astro.props;
+const content = resolveCurrentYear(value);
+---
+
+{
+  content && content.length > 0 && (
+    <PortableText
+      value={content}
+      components={{
+        mark: {
+          link: Link,
+          currentYear: CurrentYear,
+          ...(material ? {strong: Material} : {}),
+        },
+      }}
+    />
+  )
+}

@@ -1,0 +1,16 @@
+---
+import {urlFor} from '../lib/image';
+import type {Media as MediaValue} from '../lib/types';
+
+interface Props {
+  media?: MediaValue | null;
+}
+
+const {media} = Astro.props;
+const image = media?.kind === 'image' ? media.image : null;
+const videoUrl = media?.kind === 'video' ? media.video?.asset?.url : undefined;
+const imageUrl = image?.asset ? urlFor(image).width(1600).url() : undefined;
+---
+
+{imageUrl && <img src={imageUrl} alt={image?.alt ?? ''} />}
+{videoUrl && <video controls src={videoUrl} />}

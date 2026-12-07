@@ -1,0 +1,85 @@
+---
+import '../styles/nav.css';
+import Clock from './Clock.astro';
+import {sanityClient} from 'sanity:client';
+import type {SocialLink} from '../lib/types';
+import type {ClockSettings} from '../lib/types';
+import Footer from '../components/Footer.astro';
+import {SETTINGS_QUERY} from '../lib/queries';
+import type {SiteSettings} from '../lib/types';
+
+interface Props {
+  title: string;
+  clock?: ClockSettings | null;
+  socialLinks?: SocialLink[] | null;
+}
+
+const {title, clock, socialLinks} = Astro.props;
+const settings = await sanityClient.fetch<SiteSettings | null>(SETTINGS_QUERY);
+
+const pages = [
+  {href: '/', label: 'Diary'},
+  {href: '/work', label: 'Last work'},
+  {href: '/archive', label: 'Archive'},
+  {href: '/bio', label: 'Bio'},
+];
+const pathname = Astro.url.pathname.replace(/\/$/, '') || '/';
+---
+
+<header class="header">
+  <div class="header-left">
+    <div class="name-services">
+      <div class="name-time">
+        <p class="material">{title}</p>
+        {
+          clock?.timezone && clock.city && clock.country && (
+            <Clock timezone={clock.timezone} city={clock.city} country={clock.country} />
+          )
+        }
+      </div>
+      <div class="services">
+        <p>
+          <span class="material">Services</span>
+          {settings?.description?.trim() && <span class="services-content">{settings.description}</span>}
+        </p>
+      </div>
+    </div>
+    
+    <nav>
+      <label class="menu-select">
+        <select aria-label="Menu">
+          {
+            pages.map((page) => (
+              <option value={page.href} selected={pathname === page.href}>
+                {page.label}
+              </option>
+            ))
+          }
+        </select>
+        <span class="menu-chevron" aria-hidden="true">
+          <svg width="7" height="12" viewBox="0 0 7 12" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M7 8.25L3.5 12L0 8.25L0.74375 7.45312L3.5 10.4062L6.25625 7.45312L7 8.25ZM7 3.75L6.25625 4.54687L3.5 1.59375L0.74375 4.54687L0 3.75L3.5 -1.5299e-07L7 3.75Z" fill="white"/>
+          </svg>
+        </span>
+      </label>
+    </nav>
+
+    {
+      socialLinks && socialLinks.length > 0 && (
+        <ul>
+          {socialLinks.map((link) => (
+            <li>
+              <a href={link.url} class="social-link">{link.label}</a>
+            </li>
+          ))}
+        </ul>
+      )
+    }
+  </div>
+
+  <div class="header-right">
+    <Footer credits={settings?.credits} />
+  </div>
+
+  <slot name="label" />
+</header>

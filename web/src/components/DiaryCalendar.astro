@@ -367,8 +367,7 @@ const initialDays = [...dateSet]
 
     const articleAtLine = () => {
       const last = articles[articles.length - 1];
-      const mobile = window.matchMedia('(max-width: 700px)').matches;
-      if (mobile && last && atScrollEnd()) return last;
+      if (last && atScrollEnd()) return last;
       const line = calendar.getBoundingClientRect().bottom + gap;
       let current = articles[0];
       for (const article of articles) {

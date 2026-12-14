@@ -1,5 +1,6 @@
 ---
 import Media from './Media.astro';
+import {framedSize} from '../lib/frame';
 import {urlFor} from '../lib/image';
 import type {Media as MediaValue} from '../lib/types';
 
@@ -14,15 +15,8 @@ const items = (Astro.props.media ?? []).filter((item) => {
 });
 
 const slideRatio = (item: MediaValue) => {
-  if (item.kind === 'image' && item.image?.dimensions?.width && item.image.dimensions.height) {
-    const crop = item.image.crop;
-    const width = item.image.dimensions.width * (1 - (crop?.left ?? 0) - (crop?.right ?? 0));
-    const height = item.image.dimensions.height * (1 - (crop?.top ?? 0) - (crop?.bottom ?? 0));
-    if (width > 0 && height > 0) return width / height;
-  }
-  const video = item.kind === 'video' ? item.video?.asset?.dimensions : null;
-  if (video?.width && video?.height) return video.width / video.height;
-  return undefined;
+  const frame = framedSize(item);
+  return frame ? frame.width / frame.height : undefined;
 };
 ---
 
@@ -614,9 +608,18 @@ const slideRatio = (item: MediaValue) => {
       }
     });
 
+    const reveal = () => {
+      if (!track.clientHeight) return;
+      root.classList.add('is-ready');
+    };
+
     if (count < 2 || thumbs.length !== count) {
       layout();
-      const observer = new ResizeObserver(() => layout());
+      reveal();
+      const observer = new ResizeObserver(() => {
+        layout();
+        reveal();
+      });
       host.workObserver = observer;
       observer.observe(track);
       return;
@@ -739,6 +742,7 @@ const slideRatio = (item: MediaValue) => {
     mountLoop();
     anchorTrack(slides[index]?.offsetLeft ?? 0);
     markVisible();
+    reveal();
     mobile.addEventListener('change', () => {
       if (gesturing) return;
       place('auto');
@@ -746,6 +750,7 @@ const slideRatio = (item: MediaValue) => {
     const observer = new ResizeObserver(() => {
       if (gesturing) return;
       place('auto');
+      reveal();
     });
     host.workObserver = observer;
     observer.observe(track);

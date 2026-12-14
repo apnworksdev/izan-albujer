@@ -1,4 +1,5 @@
 ---
+import {framedSize} from '../lib/frame';
 import {urlFor} from '../lib/image';
 import type {Media as MediaValue} from '../lib/types';
 
@@ -10,7 +11,11 @@ const {media} = Astro.props;
 const image = media?.kind === 'image' ? media.image : null;
 const videoUrl = media?.kind === 'video' ? media.video?.asset?.url : undefined;
 const imageUrl = image?.asset ? urlFor(image).width(1600).url() : undefined;
+const frame = framedSize(media);
+const width = frame ? Math.max(1, Math.round(frame.width)) : undefined;
+const height = frame ? Math.max(1, Math.round(frame.height)) : undefined;
+const ratio = frame ? `${frame.width} / ${frame.height}` : undefined;
 ---
 
-{imageUrl && <img src={imageUrl} alt={image?.alt ?? ''} />}
-{videoUrl && <video controls src={videoUrl} />}
+{imageUrl && <img src={imageUrl} alt={image?.alt ?? ''} width={width} height={height} style={ratio ? `aspect-ratio: ${ratio}` : undefined} />}
+{videoUrl && <video controls src={videoUrl} width={width} height={height} style={ratio ? `aspect-ratio: ${ratio}` : undefined} />}

@@ -21,20 +21,24 @@ const text = formatClock(new Date(), timezone, city, country);
 
 <script>
   import {formatClock} from '../lib/clock';
+  import {onNavigate} from '../lib/page-load';
 
-  const clock = document.querySelector<HTMLTimeElement>('time[data-timezone]');
-  const time = clock?.querySelector<HTMLElement>('.clock');
-
-  const tick = () => {
+  onNavigate(() => {
+    const clock = document.querySelector<HTMLTimeElement>('time[data-timezone]');
+    const time = clock?.querySelector<HTMLElement>('.clock');
     if (!clock || !time) return;
-    const {timezone, city, country} = clock.dataset;
-    if (!timezone || !city || !country) return;
-    const text = formatClock(new Date(), timezone, city, country);
-    if (!text) return;
-    time.textContent = text.time;
-    clock.dateTime = new Date().toISOString();
-  };
 
-  tick();
-  window.setInterval(tick, 1000);
+    const tick = () => {
+      const {timezone, city, country} = clock.dataset;
+      if (!timezone || !city || !country) return;
+      const text = formatClock(new Date(), timezone, city, country);
+      if (!text) return;
+      time.textContent = text.time;
+      clock.dateTime = new Date().toISOString();
+    };
+
+    tick();
+    const timer = window.setInterval(tick, 1000);
+    return () => window.clearInterval(timer);
+  });
 </script>

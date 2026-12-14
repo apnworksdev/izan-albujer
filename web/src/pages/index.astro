@@ -19,7 +19,7 @@ const dates = entries.flatMap((entry) => {
 const pageLabel = labelText(diary?.label);
 ---
 
-<Base>
+<Base scrollClass>
   {
     pageLabel && (
       <p slot="label" class="page-label">
@@ -27,18 +27,18 @@ const pageLabel = labelText(diary?.label);
       </p>
     )
   }
+  {
+    entries.length > 0 && <DiaryCalendar slot="overlay" dates={dates} />
+  }
   <div class="diary-container">
     {
       entries.length > 0 ? (
-        <>
-          <DiaryCalendar dates={dates} />
-          {entries.map((entry) => (
-            <article id={`diary-${entry._key}`} data-date={entry.date?.slice(0, 10)}>
-              <RichText value={entry.caption} material />
-              <Media media={entry.media} />
-            </article>
-          ))}
-        </>
+        entries.map((entry) => (
+          <article id={`diary-${entry._key}`} data-date={entry.date?.slice(0, 10)}>
+            <RichText value={entry.caption} material />
+            <Media media={entry.media} />
+          </article>
+        ))
       ) : (
         <p>No diary entries yet.</p>
       )

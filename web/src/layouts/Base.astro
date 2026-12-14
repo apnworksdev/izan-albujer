@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import {ClientRouter} from 'astro:transitions';
 import {sanityClient} from 'sanity:client';
 import Header from '../components/Header.astro';
 import {cssColor} from '../lib/color';
@@ -8,9 +9,11 @@ import type {SiteSettings} from '../lib/types';
 
 interface Props {
   surface?: 'accent';
+  scrollClass?: boolean;
+  bodyClass?: string;
 }
 
-const {surface} = Astro.props;
+const {surface, scrollClass, bodyClass} = Astro.props;
 const settings = await sanityClient.fetch<SiteSettings | null>(SETTINGS_QUERY);
 const title = settings?.title || 'Izan Albujer';
 const accent = cssColor(settings?.accentColor?.hex);
@@ -26,6 +29,7 @@ const colorStyle = [
 
 <html lang="en" style={colorStyle || undefined}>
   <head>
+    <ClientRouter fallback="swap" />
     <meta charset="utf-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" href="/favicon.ico" />
@@ -48,51 +52,40 @@ const colorStyle = [
     <title>{title}</title>
     {settings?.description && <meta name="description" content={settings.description} />}
   </head>
-  <body class={accentSurface ? 'surface-accent' : undefined}>
+  <body class:list={[accentSurface && 'surface-accent', bodyClass]} data-scroll-page={scrollClass || undefined}>
     <Header title={title} clock={settings?.clock} socialLinks={settings?.socialLinks}>
       <slot name="label" slot="label" />
     </Header>
+    {
+      Astro.slots.has('overlay') && (
+        <div class="page-overlay">
+          <slot name="overlay" />
+        </div>
+      )
+    }
     <main>
       <slot />
     </main>
     <script>
+      import {navigate} from 'astro:transitions/client';
+      import type {TransitionBeforePreparationEvent, TransitionBeforeSwapEvent} from 'astro:transitions/client';
+      import {SCROLL_TOP, setScrolling} from '../lib/scroll-state';
+
       const LEAVE_MS = 280;
       let leaving = false;
+      let navToken = 0;
+
+      const clearScrollClass = () => {
+        if (!document.body.hasAttribute('data-scroll-page')) {
+          document.body.classList.remove('scrolling');
+        }
+      };
 
       const prefersReducedMotion = () =>
         window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-      const go = (href: string) => {
-        if (leaving) return;
-        if (prefersReducedMotion()) {
-          window.location.assign(href);
-          return;
-        }
-        const main = document.querySelector('main');
-        if (!main) {
-          window.location.assign(href);
-          return;
-        }
-        leaving = true;
-        main.classList.add('is-leaving');
-        window.setTimeout(() => window.location.assign(href), LEAVE_MS);
-      };
-
-      document.addEventListener('click', (event) => {
-        if (
-          event.defaultPrevented ||
-          event.button !== 0 ||
-          event.metaKey ||
-          event.ctrlKey ||
-          event.shiftKey ||
-          event.altKey
-        ) {
-          return;
-        }
-        const target = event.target;
-        if (!(target instanceof Element)) return;
-        const link = target.closest('a');
-        if (!link || link.target === '_blank' || link.hasAttribute('download')) return;
+      const internalUrl = (link: HTMLAnchorElement) => {
+        if (link.target === '_blank' || link.hasAttribute('download')) return;
         const href = link.getAttribute('href');
         if (!href || href.startsWith('#') || href.startsWith('mailto:') || href.startsWith('tel:')) return;
         let url: URL;
@@ -103,21 +96,173 @@ const colorStyle = [
         }
         if (url.origin !== window.location.origin) return;
         if (url.pathname === window.location.pathname && url.search === window.location.search) return;
-        event.preventDefault();
-        go(url.href);
+        return url;
+      };
+
+      const go = (href: string) => {
+        if (leaving) return;
+        void navigate(href);
+      };
+
+      const motionLayers = () => [...document.querySelectorAll<HTMLElement>('main, .page-overlay')];
+
+      const setLeaving = (on: boolean) => {
+        for (const layer of motionLayers()) layer.classList.toggle('is-leaving', on);
+      };
+
+      const settlePage = () => {
+        leaving = false;
+        setLeaving(false);
+        clearScrollClass();
+      };
+
+      clearScrollClass();
+
+      document.addEventListener(
+        'click',
+        (event) => {
+          if (!leaving || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+          const target = event.target;
+          if (!(target instanceof Element)) return;
+          const link = target.closest('a');
+          if (!(link instanceof HTMLAnchorElement) || !internalUrl(link)) return;
+          event.preventDefault();
+          event.stopImmediatePropagation();
+        },
+        true,
+      );
+
+      const bindMenu = () => {
+        const menu = document.querySelector<HTMLSelectElement>('header nav select');
+        if (!menu || menu.dataset.bound === 'true') return;
+        menu.dataset.bound = 'true';
+        menu.addEventListener('change', () => {
+          if (!menu.value) return;
+          const next = new URL(menu.value, window.location.href);
+          if (next.pathname === window.location.pathname) return;
+          go(next.href);
+        });
+      };
+
+      bindMenu();
+
+      document.addEventListener('astro:before-preparation', (event) => {
+        const prep = event as TransitionBeforePreparationEvent;
+        const originalLoader = prep.loader;
+        prep.loader = async () => {
+          const token = ++navToken;
+          leaving = true;
+          const animateLeave = !prefersReducedMotion() && prep.navigationType !== 'traverse';
+          if (animateLeave && motionLayers().length > 0) {
+            setLeaving(true);
+            await new Promise<void>((resolve) => {
+              const timer = window.setTimeout(resolve, LEAVE_MS);
+              prep.signal.addEventListener(
+                'abort',
+                () => {
+                  window.clearTimeout(timer);
+                  resolve();
+                },
+                {once: true},
+              );
+            });
+          }
+          if (prep.signal.aborted || token !== navToken) {
+            if (token === navToken) {
+              leaving = false;
+              setLeaving(false);
+            }
+            prep.preventDefault();
+            return;
+          }
+          await originalLoader();
+        };
       });
 
-      const menu = document.querySelector<HTMLSelectElement>('header nav select');
-      menu?.addEventListener('change', () => {
-        if (!menu.value) return;
-        const next = new URL(menu.value, window.location.href);
-        if (next.pathname === window.location.pathname) return;
-        go(next.href);
+      const plainTransform = (value: string) => (value === 'none' ? 'matrix(1, 0, 0, 1, 0, 0)' : value);
+
+      const readCarry = () => {
+        const header = document.querySelector<HTMLElement>('.header');
+        const headerRight = document.querySelector<HTMLElement>('.header-right');
+        const rootStyle = getComputedStyle(document.documentElement);
+        const headerStyle = header ? getComputedStyle(header) : null;
+        const rightStyle = headerRight ? getComputedStyle(headerRight) : null;
+        return {
+          backgroundColor: rootStyle.backgroundColor,
+          color: rootStyle.color,
+          headerTop: headerStyle?.top ?? '',
+          headerRightTransform: rightStyle?.transform ?? 'none',
+          headerRightBackground: rightStyle?.backgroundColor ?? '',
+        };
+      };
+
+      let carried: ReturnType<typeof readCarry> | null = null;
+
+      document.addEventListener('astro:before-swap', (event) => {
+        const swap = event as TransitionBeforeSwapEvent;
+        swap.viewTransition?.skipTransition();
+        carried = readCarry();
+      });
+
+      document.addEventListener('astro:after-swap', () => {
+        const previous = carried;
+        carried = null;
+        if (!previous || prefersReducedMotion()) return;
+
+        if (document.body.hasAttribute('data-scroll-page') && window.scrollY > SCROLL_TOP) {
+          setScrolling(true);
+        }
+
+        const root = document.documentElement;
+        const header = document.querySelector<HTMLElement>('.header');
+        const headerRight = document.querySelector<HTMLElement>('.header-right');
+        const nextRoot = getComputedStyle(root);
+        const nextHeader = header ? getComputedStyle(header) : null;
+        const nextRight = headerRight ? getComputedStyle(headerRight) : null;
+        const held = new Map<HTMLElement, string[]>();
+
+        const hold = (el: HTMLElement, prop: string, from: string, to: string) => {
+          if (!from || from === to) return;
+          if (!held.has(el)) {
+            el.style.setProperty('transition', 'none', 'important');
+            held.set(el, []);
+          }
+          el.style.setProperty(prop, from, 'important');
+          held.get(el)?.push(prop);
+        };
+
+        hold(root, 'background-color', previous.backgroundColor, nextRoot.backgroundColor);
+        hold(root, 'color', previous.color, nextRoot.color);
+        if (header && nextHeader) hold(header, 'top', previous.headerTop, nextHeader.top);
+        if (headerRight && nextRight) {
+          const fromTransform = plainTransform(previous.headerRightTransform);
+          const toTransform = plainTransform(nextRight.transform);
+          if (fromTransform !== toTransform) {
+            hold(headerRight, 'transform', previous.headerRightTransform, nextRight.transform);
+          }
+          hold(headerRight, 'background-color', previous.headerRightBackground, nextRight.backgroundColor);
+        }
+
+        if (held.size === 0) return;
+
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            for (const [el, props] of held) {
+              el.style.removeProperty('transition');
+              for (const prop of props) el.style.removeProperty(prop);
+            }
+          });
+        });
+      });
+
+      document.addEventListener('astro:page-load', () => {
+        const midLeave = leaving && Boolean(document.querySelector('main')?.classList.contains('is-leaving'));
+        if (!midLeave) settlePage();
+        bindMenu();
       });
 
       window.addEventListener('pageshow', () => {
-        leaving = false;
-        document.querySelector('main')?.classList.remove('is-leaving');
+        settlePage();
       });
     </script>
   </body>

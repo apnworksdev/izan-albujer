@@ -13,6 +13,14 @@
 }
 
 @font-face {
+  font-family: "ABC Areal Mono";
+  src: url("/fonts/ABCArealMono-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
   font-family: "Material";
   src: url("/fonts/Material-Bold.woff2") format("woff2");
   font-weight: 400;
@@ -67,10 +75,10 @@
 html {
   overscroll-behavior: none;
   overflow-x: hidden;
-  transition: background-color 0.3s ease, color 0.3s ease;
-  -webkit-transition: background-color 0.3s ease, color 0.3s ease;
-  -moz-transition: background-color 0.3s ease, color 0.3s ease;
-  -o-transition: background-color 0.3s ease, color 0.3s ease;
+  transition: background-color 0.5s ease, color 0.5s ease;
+  -webkit-transition: background-color 0.5s ease, color 0.5s ease;
+  -moz-transition: background-color 0.5s ease, color 0.5s ease;
+  -o-transition: background-color 0.5s ease, color 0.5s ease;
 }
 
 body {
@@ -86,12 +94,26 @@ body.fade-out {
   opacity: 0;
 }
 
-main {
-  animation: content-enter 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+main,
+.page-overlay {
+  animation: content-enter 0.6s ease backwards;
 }
 
-main.is-leaving {
-  animation: content-leave 0.28s ease forwards;
+main.is-leaving,
+.page-overlay.is-leaving {
+  animation: content-leave 0.5s ease forwards;
+}
+
+/* Fixed page chrome, such as the diary calendar, sits outside main. */
+.page-overlay {
+  position: fixed;
+  z-index: 3;
+  inset: 0;
+  pointer-events: none;
+}
+
+.page-overlay > * {
+  pointer-events: auto;
 }
 
 @keyframes content-enter {
@@ -110,9 +132,18 @@ main.is-leaving {
 
 @media (prefers-reduced-motion: reduce) {
   main,
-  main.is-leaving {
+  main.is-leaving,
+  .page-overlay,
+  .page-overlay.is-leaving {
     animation: none;
   }
+}
+
+/* Client-side route changes keep the main enter/leave motion above. */
+::view-transition-group(root),
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0s;
 }
 
 ul,

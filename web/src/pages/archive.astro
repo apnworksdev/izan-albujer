@@ -40,7 +40,7 @@ for (const item of items) {
 }
 ---
 
-<Base>
+<Base scrollClass>
   {
     pageLabel && captionGroups.length > 0 && (
       <details slot="label" class="page-label">
@@ -96,4 +96,13 @@ for (const item of items) {
       )
     }
   </div>
+  <script>
+    import {onNavigate} from '../lib/page-load';
+    import {watchScrolling} from '../lib/scroll-state';
+
+    onNavigate(() => {
+      if (!document.querySelector('.archive-grid')) return;
+      return watchScrolling();
+    });
+  </script>
 </Base>

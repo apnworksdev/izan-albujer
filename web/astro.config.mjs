@@ -10,6 +10,9 @@ const {PUBLIC_SANITY_PROJECT_ID, PUBLIC_SANITY_DATASET} = loadEnv(
 );
 
 export default defineConfig({
+  devToolbar: {
+    enabled: false,
+  },
   integrations: [
     sanity({
       projectId: PUBLIC_SANITY_PROJECT_ID,

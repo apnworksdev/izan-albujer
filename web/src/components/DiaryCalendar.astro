@@ -121,6 +121,10 @@ const initialDays = [...dateSet]
 </nav>
 
 <script>
+  import {onNavigate} from '../lib/page-load';
+  import {SCROLL_DOWN_DELAY, SCROLL_TOP, SCROLL_UP_DELAY, setScrolling} from '../lib/scroll-state';
+
+  onNavigate(() => {
   const calendar = document.querySelector<HTMLElement>('.diary-calendar');
   const frame = calendar?.querySelector<HTMLElement>('.diary-months-frame');
   const marker = calendar?.querySelector<HTMLElement>('.diary-marker');
@@ -131,17 +135,20 @@ const initialDays = [...dateSet]
   const clearButton = calendar?.querySelector<HTMLButtonElement>('[data-clear]');
   const articles = [...document.querySelectorAll<HTMLElement>('.diary-container article[data-date]')];
 
-  if (calendar && frame && marker && months && monthSelect && yearSelect && daySelect && articles.length > 0) {
+  if (!calendar || !frame || !marker || !months || !monthSelect || !yearSelect || !daySelect || articles.length === 0) return;
+
+  const controller = new AbortController();
+  const {signal} = controller;
+  let scrollFrame = 0;
     let active = calendar.dataset.active ?? articles[0]?.dataset.date ?? '';
     let locked = false;
     let lockTimer = 0;
     let followLabel = true;
     let labelTimer = 0;
-    let collapsed = window.scrollY > 8;
+    let collapsed = window.scrollY > SCROLL_TOP;
     let lastScroll = window.scrollY;
     let collapseLead = 0;
-    const collapseDelay = 128;
-    const expandDelay = 32;
+    const gap = 8;
 
     const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const panels = () => [...months.querySelectorAll<HTMLElement>('.diary-month')];
@@ -249,23 +256,87 @@ const initialDays = [...dateSet]
       showMonth(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1);
     };
 
+    const restingBottom = () => {
+      const bottom = calendar.getBoundingClientRect().bottom;
+      const overlay = calendar.closest<HTMLElement>('.page-overlay');
+      const transform = overlay ? getComputedStyle(overlay).transform : 'none';
+      if (!transform || transform === 'none') return bottom;
+      return bottom - new DOMMatrix(transform).m42;
+    };
+
     const syncOffset = () => {
-      const bottom = Math.ceil(calendar.getBoundingClientRect().bottom + 16);
+      if (signal.aborted) return;
+      const bottom = Math.ceil(restingBottom() + gap);
       document.documentElement.style.setProperty('--diary-scroll-offset', `${bottom}px`);
+    };
+
+    const instant = (run: () => void) => {
+      calendar.classList.add('is-instant');
+      run();
+      void calendar.offsetHeight;
+      calendar.classList.remove('is-instant');
+    };
+
+    const calendarBottomFor = (wantCollapsed: boolean, wantScrolling = document.body.classList.contains('scrolling')) => {
+      const wasCollapsed = calendar.classList.contains('is-collapsed');
+      const wasScrolling = document.body.classList.contains('scrolling');
+      if (wasCollapsed === wantCollapsed && wasScrolling === wantScrolling) return restingBottom();
+      let bottom = 0;
+      instant(() => {
+        calendar.classList.toggle('is-collapsed', wantCollapsed);
+        calendar.classList.toggle('is-open', !wantCollapsed);
+        document.body.classList.toggle('scrolling', wantScrolling);
+        bottom = restingBottom();
+        calendar.classList.toggle('is-collapsed', wasCollapsed);
+        calendar.classList.toggle('is-open', !wasCollapsed);
+        document.body.classList.toggle('scrolling', wasScrolling);
+      });
+      return bottom;
+    };
+
+    const pinCollapsed = (next: boolean) => {
+      collapsed = next;
+      collapseLead = 0;
+      lastScroll = window.scrollY;
+      calendar.classList.add('is-instant');
+      applyCollapsed();
+      void calendar.offsetHeight;
+      requestAnimationFrame(() => calendar.classList.remove('is-instant'));
+      syncOffset();
+    };
+
+    const syncOpenOffset = () => {
+      if (signal.aborted) return;
+      const openOffset = Math.ceil(calendarBottomFor(false, false) + 4);
+      document.documentElement.style.setProperty('--diary-open-offset', `${openOffset}px`);
+    };
+
+    const scrollToArticle = (article: HTMLElement) => {
+      const behavior = reducedMotion() ? 'auto' : 'smooth';
+      const line = Math.ceil(calendarBottomFor(true, true) + gap);
+      const top = Math.max(0, Math.round(article.getBoundingClientRect().top + window.scrollY - line));
+      pinCollapsed(true);
+      scrollPage(() => window.scrollTo({top, behavior}));
     };
 
     const applyCollapsed = () => {
       calendar.classList.toggle('is-collapsed', collapsed);
       calendar.classList.toggle('is-open', !collapsed);
+      setScrolling(collapsed);
     };
 
     const syncCollapsed = () => {
       const y = window.scrollY;
+      if (locked) {
+        lastScroll = y;
+        collapseLead = 0;
+        return;
+      }
       const delta = y - lastScroll;
       lastScroll = y;
       let next = collapsed;
 
-      if (y <= 8) {
+      if (y <= SCROLL_TOP) {
         next = false;
         collapseLead = 0;
       } else if (delta !== 0) {
@@ -273,7 +344,7 @@ const initialDays = [...dateSet]
         if (starting) {
           if (collapseLead !== 0 && Math.sign(collapseLead) !== Math.sign(delta)) collapseLead = 0;
           collapseLead += delta;
-          const delay = delta > 0 ? collapseDelay : expandDelay;
+          const delay = delta > 0 ? SCROLL_DOWN_DELAY : SCROLL_UP_DELAY;
           if (Math.abs(collapseLead) >= delay) {
             next = !collapsed;
             collapseLead = 0;
@@ -289,11 +360,19 @@ const initialDays = [...dateSet]
       requestAnimationFrame(syncOffset);
     };
 
+    const atScrollEnd = () => {
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      return max > 8 && window.scrollY >= max - 8;
+    };
+
     const articleAtLine = () => {
-      const line = calendar.getBoundingClientRect().bottom + 48;
+      const last = articles[articles.length - 1];
+      const mobile = window.matchMedia('(max-width: 700px)').matches;
+      if (mobile && last && atScrollEnd()) return last;
+      const line = calendar.getBoundingClientRect().bottom + gap;
       let current = articles[0];
       for (const article of articles) {
-        if (article.getBoundingClientRect().top <= line) current = article;
+        if (article.getBoundingClientRect().top <= line + 2) current = article;
       }
       return current;
     };
@@ -321,25 +400,23 @@ const initialDays = [...dateSet]
       const target = articles.find((article) => article.dataset.date === iso);
       if (!target) return;
       setActive(iso);
-      scrollPage(() =>
-        target.scrollIntoView({behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start'}),
-      );
-    });
+      scrollToArticle(target);
+    }, {signal});
 
     months.addEventListener('scroll', () => {
       if (!followLabel) return;
       labelFromPanel(visiblePanel());
       stickMarker();
-    });
+    }, {signal});
 
     months.addEventListener('scrollend', () => {
       followLabel = true;
       window.clearTimeout(labelTimer);
       labelFromPanel(visiblePanel());
-    });
+    }, {signal});
 
-    months.addEventListener('wheel', (event) => event.stopPropagation(), {passive: true});
-    months.addEventListener('touchstart', (event) => event.stopPropagation(), {passive: true});
+    months.addEventListener('wheel', (event) => event.stopPropagation(), {passive: true, signal});
+    months.addEventListener('touchstart', (event) => event.stopPropagation(), {passive: true, signal});
 
     const jumpToSelection = () => {
       showMonth(Number(yearSelect.value), Number(monthSelect.value));
@@ -348,55 +425,58 @@ const initialDays = [...dateSet]
     monthSelect.addEventListener('change', () => {
       fillDays();
       jumpToSelection();
-    });
+    }, {signal});
     yearSelect.addEventListener('change', () => {
       fillDays();
       jumpToSelection();
-    });
+    }, {signal});
     daySelect.addEventListener('change', () => {
       const iso = `${yearSelect.value}-${String(Number(monthSelect.value) + 1).padStart(2, '0')}-${String(Number(daySelect.value)).padStart(2, '0')}`;
       const target = articles.find((article) => article.dataset.date === iso);
       if (!target) return;
       setActive(iso);
-      scrollPage(() =>
-        target.scrollIntoView({behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start'}),
-      );
-    });
+      scrollToArticle(target);
+    }, {signal});
 
     clearButton?.addEventListener('click', () => {
       const first = articles[0]?.dataset.date;
       if (!first) return;
       setActive(first);
+      pinCollapsed(false);
       scrollPage(() => window.scrollTo({top: 0, behavior: reducedMotion() ? 'auto' : 'smooth'}));
-    });
+    }, {signal});
 
     window.addEventListener(
       'scroll',
-      () =>
-        requestAnimationFrame(() => {
+      () => {
+        if (scrollFrame) return;
+        scrollFrame = requestAnimationFrame(() => {
+          scrollFrame = 0;
+          if (signal.aborted) return;
           syncCollapsed();
           syncFromScroll();
-        }),
-      {passive: true},
+        });
+      },
+      {passive: true, signal},
     );
     window.addEventListener('scrollend', () => {
       locked = false;
       window.clearTimeout(lockTimer);
       syncFromScroll();
-    });
+    }, {signal});
     window.addEventListener(
       'wheel',
       () => {
         locked = false;
       },
-      {passive: true},
+      {passive: true, signal},
     );
     window.addEventListener(
       'touchstart',
       () => {
         locked = false;
       },
-      {passive: true},
+      {passive: true, signal},
     );
 
     const initialButton = dayButton(active);
@@ -405,14 +485,32 @@ const initialDays = [...dateSet]
 
     frame.addEventListener('transitionend', (event) => {
       if (event.propertyName === 'max-height') syncOffset();
-    });
+    }, {signal});
     applyCollapsed();
     syncOffset();
+    syncOpenOffset();
+
+    let layoutWidth = window.innerWidth;
 
     window.addEventListener('resize', () => {
       const button = dayButton(active);
       if (button) moveMarker(button, false);
       syncOffset();
+      if (window.innerWidth === layoutWidth) return;
+      layoutWidth = window.innerWidth;
+      syncOpenOffset();
+    }, {signal});
+
+    signal.addEventListener('abort', () => {
+      window.clearTimeout(labelTimer);
+      window.clearTimeout(lockTimer);
+      if (scrollFrame) window.cancelAnimationFrame(scrollFrame);
+      const root = document.documentElement;
+      root.style.removeProperty('--diary-scroll-offset');
+      root.style.removeProperty('--diary-open-offset');
+      root.style.removeProperty('--diary-end-space');
     });
-  }
+
+    return () => controller.abort();
+  });
 </script>

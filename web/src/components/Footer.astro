@@ -11,7 +11,7 @@ const {credits} = Astro.props;
 
 <div class="credits-container">
   <RichText value={credits} />
-  <script is:inline>
+  <script is:inline data-astro-rerun>
     document.querySelectorAll('[data-current-year]').forEach((el) => {
       el.textContent = String(new Date().getFullYear());
     });

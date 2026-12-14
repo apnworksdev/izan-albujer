@@ -5,6 +5,8 @@
   justify-content: space-between;
   width: 100%;
   padding: 8px 8px 0;
+  transition: top 0.35s ease;
+  top: 0;
 }
 
 .header ul {
@@ -53,9 +55,11 @@ time::after {
 }
 
 .clock {
-  width: 70px;
+  width: 84px;
+  font-family: "ABC Areal Mono";
   display: inline-block;
   text-align: right;
+  letter-spacing: -0.06em;
 }
 
 .header-right {
@@ -81,7 +85,7 @@ time::after {
 }
 
 .social-link:hover {
-  background-color: #0000000c;
+  background-color: #f3f3f3;
 }
 
 .menu-select {
@@ -96,7 +100,7 @@ time::after {
 }
 
 .menu-select:hover select {
-  background-color: #0000000c;
+  background-color: #f3f3f3;
 }
 
 .header select {
@@ -118,7 +122,7 @@ time::after {
 
 .menu-chevron {
   position: absolute;
-  z-index: 0;
+  z-index: 1;
   top: 0;
   right: 0;
   bottom: 0;
@@ -220,6 +224,7 @@ time::after {
     width: 100vw;
     padding: 8px;
     background-color: #fff;
+    transition: transform 0.35s ease, background-color 0.5s ease;
   }
 
   .header-left {
@@ -229,6 +234,10 @@ time::after {
 
   .name-services {
     width: calc((100vw - (8px * 4)) / 2);
+  }
+
+  body.last-work .header-right {
+    transform: translateY(100%);
   }
 }
 
@@ -247,5 +256,13 @@ time::after {
     padding-top: 73px;
     min-width: 0;
     width: 100vw;
+  }
+
+  body.scrolling .header {
+    top: -38px;
+  }
+
+  body.scrolling .header-right {
+    transform: translateY(100%);
   }
 }

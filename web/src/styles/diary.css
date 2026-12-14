@@ -48,7 +48,7 @@
 }
 
 .diary-select:hover select {
-  background-color: #0000000c;
+  background-color: #f3f3f3;
 }
 
 .diary-select select {
@@ -68,7 +68,7 @@
 
 .diary-chevron {
   position: absolute;
-  z-index: 0;
+  z-index: 1;
   top: 0;
   right: 0;
   bottom: 0;
@@ -91,7 +91,7 @@
 }
 
 .diary-clear:hover {
-  background-color: #0000000c;
+  background-color: #f3f3f3;
 }
 
 .diary-clear:active {
@@ -212,10 +212,12 @@
   transform: translateX(-50%);
   border-radius: 4px;
   background: rgba(0, 0, 0, 0.3);
+  -webkit-backdrop-filter: blur(20px);
   backdrop-filter: blur(20px);
   transition:
     gap 0.4s cubic-bezier(0.22, 1, 0.36, 1),
-    padding-bottom 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    padding-bottom 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    top 0.35s ease;
 }
 
 .diary-day-slot {
@@ -281,6 +283,13 @@
   pointer-events: none;
 }
 
+.diary-calendar.is-instant,
+.diary-calendar.is-instant .diary-months-frame,
+.diary-calendar.is-instant .diary-day-slot,
+.diary-calendar.is-instant .diary-day-select {
+  transition: none;
+}
+
 .diary-container {
   padding-top: 340px;
 }
@@ -295,7 +304,7 @@
 
 @media (max-width: 700px) {
   .diary-container {
-    padding: 94px 8px 44px;
+    padding: var(--diary-open-offset, 354px) 8px 8px;
     width: 100vw;
     max-width: none;
     min-width: 0;
@@ -303,8 +312,13 @@
 
   .diary-calendar {
     width: calc(100vw - (8px * 2));
-    top: 94px;
+    top: 98px;
     left: 8px;
-    transform: none;
+    /* Keep a compositing layer so Safari applies the blur on the first paint. */
+    transform: translateZ(0);
+  }
+
+  body.scrolling .diary-calendar {
+    top: 60px;
   }
 }

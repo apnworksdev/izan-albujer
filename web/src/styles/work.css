@@ -130,8 +130,8 @@
 
 @media (max-width: 700px) {
   .work {
-    padding-top: 94px;
-    padding-bottom: 157px;
+    padding-top: 98px;
+    padding-bottom: 112px;
   }
 
   .work-track {
@@ -155,7 +155,7 @@
   }
 
   .work-bar {
-    bottom: 53px;
+    bottom: 8px;
   }
 }
 

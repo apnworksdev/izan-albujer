@@ -4,7 +4,6 @@ import Clock from './Clock.astro';
 import {sanityClient} from 'sanity:client';
 import type {SocialLink} from '../lib/types';
 import type {ClockSettings} from '../lib/types';
-import Footer from '../components/Footer.astro';
 import {SETTINGS_QUERY} from '../lib/queries';
 import type {SiteSettings} from '../lib/types';
 
@@ -75,10 +74,6 @@ const pathname = Astro.url.pathname.replace(/\/$/, '') || '/';
         </ul>
       )
     }
-  </div>
-
-  <div class="header-right">
-    <Footer credits={settings?.credits} />
   </div>
 
   <slot name="label" />

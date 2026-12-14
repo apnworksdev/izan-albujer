@@ -4,9 +4,13 @@
   display: flex;
   justify-content: space-between;
   width: 100%;
-  padding: 8px 8px 0;
-  transition: top 0.35s ease;
+  padding: 5px 8px 8px;
   top: 0;
+  background-color: #fff;
+  transition: top 0.35s ease;
+  -webkit-transition: top 0.35s ease;
+  -moz-transition: top 0.35s ease;
+  -o-transition: top 0.35s ease;
 }
 
 .header ul {
@@ -22,6 +26,7 @@
 .name-services {
   min-width: calc((100vw - (8px * 4)) / 3);
   margin-right: 8px;
+  margin-top: 3px;
   display: flex;
   flex-direction: column;
 }
@@ -64,6 +69,17 @@ time::after {
 
 .header-right {
   text-align: center;
+}
+
+@media (min-width: 901px) {
+  .header-right,
+  .header-right.is-leaving {
+    position: fixed;
+    z-index: 4;
+    top: 5px;
+    right: 8px;
+    animation: none;
+  }
 }
 
 .header-right a {
@@ -137,11 +153,11 @@ time::after {
 .page-label {
   position: absolute;
   left: 0;
-  bottom: -4px;
+  bottom: 1px;
   padding: 5px 8px 8px;
   transform: translateY(100%);
-  min-width: calc((100vw - (8px * 4)) / 3);
-  background-color: transparent;
+  width: 25vw;
+  background-color: #fff;
   interpolate-size: allow-keywords;
   transition: background-color 0.35s ease;
 }
@@ -216,15 +232,15 @@ time::after {
   display: block;
 }
 
+@media (max-width: 1100px) {
+  .page-label {
+    width: calc(100vw / 3);
+  }
+}
+
 @media (max-width: 900px) {
   .header-right {
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    width: 100vw;
-    padding: 8px;
-    background-color: #fff;
-    transition: transform 0.35s ease, background-color 0.5s ease;
+    padding: 16px 8px 24px;
   }
 
   .header-left {
@@ -237,7 +253,11 @@ time::after {
   }
 
   body.last-work .header-right {
-    transform: translateY(100%);
+    display: none;
+  }
+
+  .page-label {
+    width: 50vw;
   }
 }
 
@@ -245,6 +265,7 @@ time::after {
   .name-services {
     width: 100%;
     margin-bottom: 9px;
+    margin-top: 0;
     margin-right: 0;
   }
 
@@ -259,10 +280,6 @@ time::after {
   }
 
   body.scrolling .header {
-    top: -38px;
-  }
-
-  body.scrolling .header-right {
-    transform: translateY(100%);
+    top: -36px;
   }
 }

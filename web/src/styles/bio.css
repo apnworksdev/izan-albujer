@@ -3,6 +3,17 @@ html {
   color: var(--text-on-accent);
 }
 
+body {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  justify-content: space-between;
+}
+
+.header {
+  background-color: var(--accent)!important;
+}
+
 .bio-container {
   display: flex;
   flex-direction: column;
@@ -21,8 +32,10 @@ html {
 }
 
 @media (max-width: 900px) {
-  .header-right {
-    background-color: var(--accent)!important;
+  .bio-container {
+    height: auto;
+    justify-content: flex-start;
+    padding-top: 73px;
   }
 }
 

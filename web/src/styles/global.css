@@ -95,12 +95,14 @@ body.fade-out {
 }
 
 main,
-.page-overlay {
+.page-overlay,
+.header-right {
   animation: content-enter 0.6s ease backwards;
 }
 
 main.is-leaving,
-.page-overlay.is-leaving {
+.page-overlay.is-leaving,
+.header-right.is-leaving {
   animation: content-leave 0.5s ease forwards;
 }
 
@@ -134,7 +136,9 @@ main.is-leaving,
   main,
   main.is-leaving,
   .page-overlay,
-  .page-overlay.is-leaving {
+  .page-overlay.is-leaving,
+  .header-right,
+  .header-right.is-leaving {
     animation: none;
   }
 }

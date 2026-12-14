@@ -2,6 +2,7 @@
 import '../styles/global.css';
 import {ClientRouter} from 'astro:transitions';
 import {sanityClient} from 'sanity:client';
+import Footer from '../components/Footer.astro';
 import Header from '../components/Header.astro';
 import {cssColor} from '../lib/color';
 import {SETTINGS_QUERY} from '../lib/queries';
@@ -66,6 +67,9 @@ const colorStyle = [
     <main>
       <slot />
     </main>
+    <div class="header-right">
+      <Footer credits={settings?.credits} />
+    </div>
     <script>
       import {navigate} from 'astro:transitions/client';
       import type {TransitionBeforePreparationEvent, TransitionBeforeSwapEvent} from 'astro:transitions/client';
@@ -104,7 +108,7 @@ const colorStyle = [
         void navigate(href);
       };
 
-      const motionLayers = () => [...document.querySelectorAll<HTMLElement>('main, .page-overlay')];
+      const motionLayers = () => [...document.querySelectorAll<HTMLElement>('main, .page-overlay, .header-right')];
 
       const setLeaving = (on: boolean) => {
         for (const layer of motionLayers()) layer.classList.toggle('is-leaving', on);
@@ -179,24 +183,28 @@ const colorStyle = [
         };
       });
 
-      const plainTransform = (value: string) => (value === 'none' ? 'matrix(1, 0, 0, 1, 0, 0)' : value);
-
       const readCarry = () => {
         const header = document.querySelector<HTMLElement>('.header');
-        const headerRight = document.querySelector<HTMLElement>('.header-right');
         const rootStyle = getComputedStyle(document.documentElement);
         const headerStyle = header ? getComputedStyle(header) : null;
-        const rightStyle = headerRight ? getComputedStyle(headerRight) : null;
         return {
           backgroundColor: rootStyle.backgroundColor,
           color: rootStyle.color,
           headerTop: headerStyle?.top ?? '',
-          headerRightTransform: rightStyle?.transform ?? 'none',
-          headerRightBackground: rightStyle?.backgroundColor ?? '',
         };
       };
 
       let carried: ReturnType<typeof readCarry> | null = null;
+      let releaseHeaderSurface = () => {};
+
+      const compositeOverWhite = (value: string) => {
+        const match = value.match(/rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s/]+([\d.]+%?))?\s*\)/);
+        if (!match) return value;
+        const alpha = match[4] == null ? 1 : match[4].endsWith('%') ? parseFloat(match[4]) / 100 : parseFloat(match[4]);
+        if (alpha >= 1) return value;
+        const channel = (channelValue: number) => Math.round(channelValue * alpha + 255 * (1 - alpha));
+        return `rgb(${channel(parseFloat(match[1]))}, ${channel(parseFloat(match[2]))}, ${channel(parseFloat(match[3]))})`;
+      };
 
       document.addEventListener('astro:before-swap', (event) => {
         const swap = event as TransitionBeforeSwapEvent;
@@ -205,6 +213,8 @@ const colorStyle = [
       });
 
       document.addEventListener('astro:after-swap', () => {
+        releaseHeaderSurface();
+        releaseHeaderSurface = () => {};
         const previous = carried;
         carried = null;
         if (!previous || prefersReducedMotion()) return;
@@ -214,11 +224,14 @@ const colorStyle = [
         }
 
         const root = document.documentElement;
+        root.style.setProperty('transition', 'none', 'important');
+        const targetBg = getComputedStyle(root).backgroundColor;
+        const targetColor = getComputedStyle(root).color;
+        const backgroundChanges = previous.backgroundColor !== targetBg;
+        if (!backgroundChanges && previous.color === targetColor) root.style.removeProperty('transition');
+
         const header = document.querySelector<HTMLElement>('.header');
-        const headerRight = document.querySelector<HTMLElement>('.header-right');
-        const nextRoot = getComputedStyle(root);
         const nextHeader = header ? getComputedStyle(header) : null;
-        const nextRight = headerRight ? getComputedStyle(headerRight) : null;
         const held = new Map<HTMLElement, string[]>();
 
         const hold = (el: HTMLElement, prop: string, from: string, to: string) => {
@@ -231,16 +244,41 @@ const colorStyle = [
           held.get(el)?.push(prop);
         };
 
-        hold(root, 'background-color', previous.backgroundColor, nextRoot.backgroundColor);
-        hold(root, 'color', previous.color, nextRoot.color);
+        hold(root, 'background-color', previous.backgroundColor, targetBg);
+        hold(root, 'color', previous.color, targetColor);
         if (header && nextHeader) hold(header, 'top', previous.headerTop, nextHeader.top);
-        if (headerRight && nextRight) {
-          const fromTransform = plainTransform(previous.headerRightTransform);
-          const toTransform = plainTransform(nextRight.transform);
-          if (fromTransform !== toTransform) {
-            hold(headerRight, 'transform', previous.headerRightTransform, nextRight.transform);
-          }
-          hold(headerRight, 'background-color', previous.headerRightBackground, nextRight.backgroundColor);
+
+        const surface = [header].filter((el): el is HTMLElement => Boolean(el));
+        if (backgroundChanges && surface.length > 0) {
+          let frame = 0;
+          let timer = 0;
+          let stopped = false;
+          const paint = () => {
+            const background = compositeOverWhite(getComputedStyle(root).backgroundColor);
+            for (const el of surface) el.style.setProperty('background-color', background, 'important');
+          };
+          const stop = () => {
+            if (stopped) return;
+            stopped = true;
+            window.cancelAnimationFrame(frame);
+            window.clearTimeout(timer);
+            for (const el of surface) el.style.removeProperty('background-color');
+          };
+          paint();
+          const track = () => {
+            if (stopped) return;
+            paint();
+            frame = window.requestAnimationFrame(track);
+          };
+          frame = window.requestAnimationFrame(track);
+          releaseHeaderSurface = stop;
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              if (stopped) return;
+              window.clearTimeout(timer);
+              timer = window.setTimeout(stop, 540);
+            });
+          });
         }
 
         if (held.size === 0) return;

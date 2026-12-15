@@ -3,7 +3,7 @@
   grid-template-columns: repeat(4, 1fr);
   gap: 0;
   align-items: end;
-  padding-top: 73px;
+  padding-top: 45px;
 }
 
 .archive-grid > * {

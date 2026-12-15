@@ -14,7 +14,7 @@ const text = formatClock(new Date(), timezone, city, country);
 {
   text && (
     <time datetime={new Date().toISOString()} data-timezone={timezone} data-city={city} data-country={country}>
-      <p><span class="clock">{text.time}</span> {text.place}</p>
+      <p><span class="clock">{text.time}</span> <span class="meridiem">{text.meridiem}</span>. {text.place}</p>
     </time>
   )
 }
@@ -26,7 +26,8 @@ const text = formatClock(new Date(), timezone, city, country);
   onNavigate(() => {
     const clock = document.querySelector<HTMLTimeElement>('time[data-timezone]');
     const time = clock?.querySelector<HTMLElement>('.clock');
-    if (!clock || !time) return;
+    const meridiem = clock?.querySelector<HTMLElement>('.meridiem');
+    if (!clock || !time || !meridiem) return;
 
     const tick = () => {
       const {timezone, city, country} = clock.dataset;
@@ -34,6 +35,7 @@ const text = formatClock(new Date(), timezone, city, country);
       const text = formatClock(new Date(), timezone, city, country);
       if (!text) return;
       time.textContent = text.time;
+      meridiem.textContent = text.meridiem;
       clock.dateTime = new Date().toISOString();
     };
 

@@ -3,7 +3,7 @@ export function formatClock(
   timeZone: string,
   city: string,
   country: string,
-): {time: string; place: string} | null {
+): {time: string; meridiem: string; place: string} | null {
   try {
     const parts = new Intl.DateTimeFormat('en-GB', {
       timeZone,
@@ -18,7 +18,8 @@ export function formatClock(
     if (!Number.isFinite(hour)) return null;
     const meridiem = hour >= 12 ? 'pm' : 'am';
     return {
-      time: `${pick('hour')}:${pick('minute')}:${pick('second')} ${meridiem}.`,
+      time: `${pick('hour')}:${pick('minute')}:${pick('second')}`,
+      meridiem,
       place: `${city}, ${country}`,
     };
   } catch {

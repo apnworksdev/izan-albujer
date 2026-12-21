@@ -2,3 +2,13 @@
   base = "web"
   command = "npm run build"
   publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# The production branch is the live site: static pages, rebuilt with
+# "Put changes live" in Sanity Studio (a build hook on the production branch).
+# The main branch deploy is the preview: pages render on every request and
+# include Sanity drafts. It also needs SANITY_VIEWER_TOKEN in Netlify.
+[context.main.environment]
+  PREVIEW = "true"

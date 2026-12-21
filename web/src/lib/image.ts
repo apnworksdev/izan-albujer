@@ -1,5 +1,5 @@
 import {createImageUrlBuilder, type SanityImageSource} from '@sanity/image-url';
-import {sanityClient} from 'sanity:client';
+import {sanityClient} from './sanity';
 
 const builder = createImageUrlBuilder(sanityClient);
 

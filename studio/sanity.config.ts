@@ -2,6 +2,7 @@ import {colorInput} from '@sanity/color-input'
 import {defineConfig} from 'sanity'
 import {structureTool} from 'sanity/structure'
 import {visionTool} from '@sanity/vision'
+import {deployTool} from './deployTool'
 import {schemaTypes} from './schemaTypes'
 import {SINGLETONS, structure} from './structure'
 
@@ -13,6 +14,7 @@ export default defineConfig({
   dataset: 'production',
 
   plugins: [structureTool({structure}), visionTool(), colorInput()],
+  tools: (tools) => [...tools, deployTool],
 
   schema: {
     types: schemaTypes,
@@ -21,12 +23,15 @@ export default defineConfig({
   document: {
     newDocumentOptions: (prev, {creationContext}) => {
       if (creationContext.type === 'global') {
-        return prev.filter((template) => !SINGLETONS.includes(template.templateId))
+        return prev.filter(
+          (template) =>
+            !SINGLETONS.includes(template.templateId) && template.templateId !== 'deployRequest',
+        )
       }
       return prev
     },
     actions: (prev, {schemaType}) => {
-      if (SINGLETONS.includes(schemaType)) {
+      if (SINGLETONS.includes(schemaType) || schemaType === 'deployRequest') {
         return prev.filter((action) => action.action !== 'duplicate')
       }
       return prev

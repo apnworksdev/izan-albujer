@@ -1,5 +1,6 @@
 import {archive} from './documents/archive'
 import {bio} from './documents/bio'
+import {deployRequest} from './documents/deploy-request'
 import {diary} from './documents/diary'
 import {lastWork} from './documents/last-work'
 import {project} from './documents/project'
@@ -24,4 +25,8 @@ export const schemaTypes = [
   lastWork,
   archive,
   bio,
+  deployRequest,
 ]
+
+/** Types whose published changes go live with "Put changes live". */
+export const CONTENT_TYPES = ['siteSettings', 'diary', 'lastWork', 'archive', 'bio', 'project']

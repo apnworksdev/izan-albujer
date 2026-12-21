@@ -29,6 +29,14 @@ export const siteSettings = defineType({
       validation: (rule) => rule.required(),
     }),
     defineField({
+      name: 'favicon',
+      type: 'image',
+      description: 'Square image shown in the browser tab. PNG or SVG works best.',
+      options: {
+        accept: 'image/png,image/svg+xml,image/jpeg,image/webp',
+      },
+    }),
+    defineField({
       name: 'description',
       title: 'Services',
       type: 'text',

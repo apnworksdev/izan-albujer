@@ -21,6 +21,13 @@ const mediaFields = `
 export const SETTINGS_QUERY = defineQuery(`
   *[_id == "siteSettings"][0]{
     title,
+    favicon{
+      asset,
+      crop,
+      hotspot,
+      "mimeType": asset->mimeType,
+      "url": asset->url
+    },
     description,
     socialLinks[]{
       _key,

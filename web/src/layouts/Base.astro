@@ -5,6 +5,7 @@ import {sanityClient} from '../lib/sanity';
 import Footer from '../components/Footer.astro';
 import Header from '../components/Header.astro';
 import {cssColor} from '../lib/color';
+import {faviconUrl} from '../lib/image';
 import {SETTINGS_QUERY} from '../lib/queries';
 import type {SiteSettings} from '../lib/types';
 
@@ -17,6 +18,10 @@ interface Props {
 const {surface, scrollClass, bodyClass} = Astro.props;
 const settings = await sanityClient.fetch<SiteSettings | null>(SETTINGS_QUERY);
 const title = settings?.title || 'Izan Albujer';
+const favicon = settings?.favicon;
+const faviconHref = faviconUrl(favicon);
+const appleTouchHref = faviconUrl(favicon, 180);
+const faviconType = favicon?.mimeType || undefined;
 const accent = cssColor(settings?.accentColor?.hex);
 const textOnAccent = cssColor(settings?.textColor?.hex);
 const accentSurface = surface === 'accent' && Boolean(accent && textOnAccent);
@@ -32,8 +37,19 @@ const colorStyle = [
   <head>
     <ClientRouter fallback="swap" />
     <meta charset="utf-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="icon" href="/favicon.ico" />
+    {
+      faviconHref ? (
+        <>
+          <link rel="icon" href={faviconHref} type={faviconType} />
+          {appleTouchHref && <link rel="apple-touch-icon" href={appleTouchHref} />}
+        </>
+      ) : (
+        <>
+          <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+          <link rel="icon" href="/favicon.ico" />
+        </>
+      )
+    }
     <meta name="viewport" content="width=device-width" />
     <meta name="generator" content={Astro.generator} />
     <link

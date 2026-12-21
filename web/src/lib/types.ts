@@ -17,16 +17,6 @@ export type SanityColor = {
   hex?: string | null;
 };
 
-export type SiteSettings = {
-  title?: string;
-  description?: string;
-  socialLinks?: SocialLink[] | null;
-  credits?: PortableTextBlock[] | null;
-  clock?: ClockSettings | null;
-  accentColor?: SanityColor | null;
-  textColor?: SanityColor | null;
-};
-
 export type SanityImage = {
   alt?: string;
   hotspot?: {
@@ -49,6 +39,20 @@ export type SanityImage = {
     width?: number;
     height?: number;
   } | null;
+};
+
+export type SiteSettings = {
+  title?: string;
+  favicon?: (SanityImage & {
+    mimeType?: string | null;
+    url?: string | null;
+  }) | null;
+  description?: string;
+  socialLinks?: SocialLink[] | null;
+  credits?: PortableTextBlock[] | null;
+  clock?: ClockSettings | null;
+  accentColor?: SanityColor | null;
+  textColor?: SanityColor | null;
 };
 
 export type Media = {

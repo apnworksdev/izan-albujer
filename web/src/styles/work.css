@@ -26,6 +26,11 @@
   visibility: hidden;
 }
 
+body.last-work:has(.work:not(.is-ready)) :is(main, .header-right) {
+  animation: none;
+  opacity: 0;
+}
+
 .work-track {
   position: relative;
   display: flex;
@@ -161,6 +166,12 @@
 
   .work-bar {
     bottom: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.last-work:has(.work:not(.is-ready)) :is(main, .header-right) {
+    opacity: 0;
   }
 }
 

@@ -130,6 +130,7 @@ const slideRatio = (item: MediaValue) => {
     const count = slides.length;
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const mobile = window.matchMedia('(max-width: 700px)');
+    let mediaReady = false;
     let index = 0;
     let programmatic = false;
     let gesturing = false;
@@ -609,19 +610,70 @@ const slideRatio = (item: MediaValue) => {
     });
 
     const reveal = () => {
-      if (!track.clientHeight) return;
+      if (!mediaReady || !track.clientHeight) return;
       root.classList.add('is-ready');
+    };
+
+    const waitForMedia = (node: HTMLImageElement | HTMLVideoElement) =>
+      new Promise<void>((resolve) => {
+        const done = () => resolve();
+        signal.addEventListener('abort', done, {once: true});
+        if (node instanceof HTMLImageElement) {
+          const finish = () => {
+            if (typeof node.decode === 'function') node.decode().then(done, done);
+            else done();
+          };
+          if (node.complete) finish();
+          else {
+            node.addEventListener('load', finish, {once: true, signal});
+            node.addEventListener('error', done, {once: true, signal});
+          }
+          return;
+        }
+        if (node.readyState >= 2) {
+          done();
+          return;
+        }
+        node.addEventListener('loadeddata', done, {once: true, signal});
+        node.addEventListener('error', done, {once: true, signal});
+      });
+
+    const waitForCarouselMedia = () => {
+      const nodes = [
+        ...root.querySelectorAll<HTMLImageElement | HTMLVideoElement>(
+          '.work-slide img, .work-slide video, .work-thumbs img, .work-thumbs video',
+        ),
+      ];
+      return Promise.race([
+        Promise.all(nodes.map(waitForMedia)),
+        new Promise<void>((resolve) => {
+          const timer = window.setTimeout(resolve, 12000);
+          signal.addEventListener(
+            'abort',
+            () => {
+              window.clearTimeout(timer);
+              resolve();
+            },
+            {once: true},
+          );
+        }),
+      ]);
     };
 
     if (count < 2 || thumbs.length !== count) {
       layout();
-      reveal();
       const observer = new ResizeObserver(() => {
         layout();
         reveal();
       });
       host.workObserver = observer;
       observer.observe(track);
+      void waitForCarouselMedia().then(() => {
+        if (signal.aborted) return;
+        layout();
+        mediaReady = true;
+        reveal();
+      });
       return;
     }
 
@@ -742,7 +794,6 @@ const slideRatio = (item: MediaValue) => {
     mountLoop();
     anchorTrack(slides[index]?.offsetLeft ?? 0);
     markVisible();
-    reveal();
     mobile.addEventListener('change', () => {
       if (gesturing) return;
       place('auto');
@@ -754,6 +805,15 @@ const slideRatio = (item: MediaValue) => {
     });
     host.workObserver = observer;
     observer.observe(track);
+    void waitForCarouselMedia().then(() => {
+      if (signal.aborted) return;
+      layout();
+      mountLoop();
+      anchorTrack(slides[index]?.offsetLeft ?? 0);
+      markVisible();
+      mediaReady = true;
+      reveal();
+    });
   });
 
   return () => {
